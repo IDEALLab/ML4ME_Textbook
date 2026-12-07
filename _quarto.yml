@@ -22,6 +22,7 @@ book:
         - part1/taking_derivatives.ipynb
         - part1/distribution_distance.ipynb
         - part1/introduction_to_inference.ipynb
+        - part1/advanced_inference.ipynb
         - part1/introduction_to_probabilistic_programming.ipynb
     - part: part2/part2.qmd
       chapters:
