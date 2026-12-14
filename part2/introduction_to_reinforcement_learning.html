@@ -419,6 +419,7 @@ window.Quarto = {
   <li><a href="#vanilla-actor-critic-ac" id="toc-vanilla-actor-critic-ac" class="nav-link" data-scroll-target="#vanilla-actor-critic-ac"><span class="header-section-number">21.5</span> Vanilla Actor-Critic (AC)</a></li>
   <li><a href="#proximal-policy-optimization-ppo" id="toc-proximal-policy-optimization-ppo" class="nav-link" data-scroll-target="#proximal-policy-optimization-ppo"><span class="header-section-number">21.6</span> Proximal Policy Optimization (PPO)</a></li>
   <li><a href="#summary-and-next-steps" id="toc-summary-and-next-steps" class="nav-link" data-scroll-target="#summary-and-next-steps"><span class="header-section-number">21.7</span> Summary and Next Steps</a></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises"><span class="header-section-number">21.8</span> Exercises</a></li>
   </ul>
 </nav>
     </div>
@@ -469,7 +470,7 @@ window.Quarto = {
 <section id="writing-a-problem-as-a-reinforcement-learning-problem" class="level2" data-number="21.2">
 <h2 data-number="21.2" class="anchored" data-anchor-id="writing-a-problem-as-a-reinforcement-learning-problem"><span class="header-section-number">21.2</span> Writing a Problem as a Reinforcement Learning Problem</h2>
 <p>In reinforcement learning an agent learns by trial and error. At each time step <span class="math inline">\(t\)</span> the agent receives an observation of its environment, chooses an action <span class="math inline">\(a_t\)</span>, and gets back a reward <span class="math inline">\(r_t\)</span> and the next observation. The rule the agent uses to choose actions is its policy, <span class="math inline">\(\pi(a \mid s)\)</span>, the probability of taking action <span class="math inline">\(a\)</span> in state <span class="math inline">\(s\)</span>. The agent tries to maximize the return, the discounted sum of all the rewards it collects from step <span class="math inline">\(t\)</span> onward: <span class="math display">\[G_t = r_t + \gamma r_{t+1} + \gamma^2 r_{t+2} + \dots = \sum_{k=0}^{\infty} \gamma^k r_{t+k}.\]</span> The discount factor <span class="math inline">\(0 \le \gamma &lt; 1\)</span> makes a reward <span class="math inline">\(k\)</span> steps in the future count <span class="math inline">\(\gamma^k\)</span> times as much as a reward now.</p>
-<p>Before we can train anything, we have to decide what each of these pieces is for our problem. In this chapter we use the Acrobot, a classic controls problem where a two-link arm that hangs from a fixed joint and has a motor only at the joint between the two links. The task is to swing the tip of the lower link up above a given height. The table below lists the five choices we make, and what they are for the Acrobot.</p>
+<p>Before we can train anything, we have to decide what each of these pieces is for our problem. In this chapter we use the Acrobot, a classic control problem: a two-link arm that hangs from a fixed joint and has a motor only at the joint between the two links. The task is to swing the tip of the lower link up above a given height. The table below lists the five choices we make, and what they are for the Acrobot.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -511,10 +512,10 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>In Reinforcement Learning, the agent is typically modeled as a <em>Markov Decision Process</em> (MDP), which means that an agent’s actions can only depende on the current state, and how it got to that state doesn’t impact how it goes in the future (this is the Markov Assumption). As a consequence, the state has to contain everything that matters for what happens next. For the Acrobot the observation contains the full state, but this is a choice we make, and it would be easy for us to get this wrong by accident. For example, if the agent saw only the two joint angles (but not their velocities), it could not tell whether the arm is swinging up or falling back through the same position, and for the Acrobot those two cases need opposite torques! In applied engineering problems, our available sensors often report less we would need to properly identify the full state, for example a surface temperature when the temperature inside the part also matters. In such cases, we can try to add what is missing to the observation if possible, such as recent measurements or velocities (perhaps approximated using past measurements). Or we just need to accept that the agent will be uncertain about it’s full state and try to make the policy invariant to (or good in spite of) the lack of observation data.</p>
-<p>Importantly, the reward function we give to the agent only specifies what it means to do the task well, and does not explicitly describe how to do the task. For example, the Acrobot’s reward of -1 per step is often called a “living reward” (i.e., a positive or negative reward the agent gets just for not ending an episode). In this case, since the reweard is negative, this implicitly encourages the agent to “reach the goal as fast as you can” since this would then descrease the amoung of negative reward it receives overall. It does not tell the agent to pump energy into the swing, and the agent has to discover that itself. The agent will attempt to maximize exactly the return we wrote down, and that is not always the behavior we had in mind – as we will see below modifying the reward (sometimes called <em>Reward Shaping</em>) can result in strange behavior from the learned policy. The episode end matters for the same reason: the return stops at the end of the episode, so reaching the goal is good for the Acrobot because it stops the stream of -1 rewards.</p>
+<p>In reinforcement learning, the agent is typically modeled as a <em>Markov Decision Process</em> (MDP), which means that an agent’s actions can only depend on the current state, and how it got to that state doesn’t impact how it goes in the future (this is the Markov Assumption). As a consequence, the state has to contain everything that matters for what happens next. For the Acrobot the observation contains the full state, but this is a choice we make, and it would be easy for us to get this wrong by accident. For example, if the agent saw only the two joint angles (but not their velocities), it could not tell whether the arm is swinging up or falling back through the same position, and for the Acrobot those two cases need opposite torques! In applied engineering problems, our available sensors often report less than we would need to properly identify the full state, for example a surface temperature when the temperature inside the part also matters. In such cases, we can try to add what is missing to the observation if possible, such as recent measurements or velocities (perhaps approximated using past measurements). Or we just need to accept that the agent will be uncertain about its full state and try to make the policy invariant to (or good in spite of) the lack of observation data.</p>
+<p>Importantly, the reward function we give to the agent only specifies what it means to do the task well, and does not explicitly describe how to do the task. For example, the Acrobot’s reward of -1 per step is often called a “living reward” (i.e., a positive or negative reward the agent gets just for not ending an episode). In this case, since the reward is negative, this implicitly encourages the agent to “reach the goal as fast as you can” since this would then decrease the amount of negative reward it receives overall. It does not tell the agent to pump energy into the swing, and the agent has to discover that itself. The agent will attempt to maximize exactly the return we wrote down, and that is not always the behavior we had in mind – as you will see in the exercises at the end of this chapter, modifying the reward (sometimes called <em>reward shaping</em>) can result in strange behavior from the learned policy. The episode end matters for the same reason: the return stops at the end of the episode, so reaching the goal is good for the Acrobot because it stops the stream of -1 rewards.</p>
 <p>Reinforcement learning is not the right tool for every engineering problem. It is worth its cost when we make a sequence of decisions, each action changes what we observe next, and the effect of an action often shows up only many steps later. If we make a single decision, such as the chord length of a wing for one flight condition, nothing evolves after the choice, and an optimizer that calls our simulation directly needs far fewer evaluations. If our choices do not change the data we see, such as predicting tool wear from measured cutting forces, the problem is supervised learning. If we have an accurate and cheap model of the dynamics, methods from optimal control, such as model predictive control, can plan with that model directly instead of learning by trial and error. Finally, reinforcement learning needs many trials. The agents in this chapter train for 300 to 1000 episodes of up to 500 steps each. That takes minutes in a simulator, but it is not possible on a physical machine where each trial takes hours or might damage the machine. Without a simulator, that cost often rules reinforcement learning out.</p>
-<div id="f2d2d570" class="cell" data-execution_count="1">
+<div id="f2d2d570" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
@@ -555,7 +556,7 @@ window.Quarto = {
 </div>
 </div>
 <p>First let’s take a look at the Acrobot-v1 environment:</p>
-<div id="baa89858" class="cell" data-execution_count="2">
+<div id="baa89858" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>ENV_ID <span class="op">=</span> <span class="st">"Acrobot-v1"</span></span>
@@ -575,7 +576,7 @@ A sample observation is: [ 0.4814878   0.80926204  0.20122646 -0.3922796   4.863
 </div>
 </div>
 <p>We see that the goal of the agent is to swing the lower link up to a given height by applying torques at the joint between the two links, much like you would do with your own hips if you had to swing yourself upward while hanging on a bar. The three actions apply a torque of -1, 0 or +1 at the joint between the links. The observation holds the cosine and sine of the two joint angles, followed by the two angular velocities. What is not obvious from the printed action/observation spaces is that the agent receives a reward of -1 for each time step until it reaches the goal, encouraging it to reach the goal as quickly as possible. An episode stops after 500 steps if the goal is not reached, so the worst possible total reward is -500. We can see this below by running a random policy (which shouldn’t do too well) for several episodes and summing up the total rewards received.</p>
-<div id="d65e81b9" class="cell" data-execution_count="3">
+<div id="d65e81b9" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run a random policy for several episodes and record the total reward of each</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> episode <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">5</span>):</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    observation, info <span class="op">=</span> env.reset(seed<span class="op">=</span>SEED <span class="op">+</span> episode)</span>
@@ -609,7 +610,7 @@ Episode 4: total reward -500.0</code></pre>
 <p>To encourage exploration the policy is <span class="math inline">\(\epsilon\)</span>-greedy, which means that it takes the Q-maximizing action with probability <span class="math inline">\(1 - \epsilon\)</span> and a random action with probability <span class="math inline">\(\epsilon\)</span>.</p>
 <p>To train the Q-function, we use the Bellman equation as a target for supervised learning: <span class="math display">\[y_t = r_t + \gamma \max_{a'} Q_\theta(s_{t+1}, a'),\]</span></p>
 <p>where <span class="math inline">\(r_t\)</span> is the reward received after taking action <span class="math inline">\(a_t\)</span> in state <span class="math inline">\(s_t\)</span>, and <span class="math inline">\(\gamma\)</span> is the discount factor that determines the importance of future rewards. The target <span class="math inline">\(y_t\)</span> represents the estimated return for taking action <span class="math inline">\(a_t\)</span> in state <span class="math inline">\(s_t\)</span>. The Q-function parameters <span class="math inline">\(\theta\)</span> are updated to minimize the difference between the predicted Q-value and the target using mean-squared error loss. Specifically, we minimize the mean-squared Temporal Difference (TD) error: <span class="math display">\[\mathcal{L}_{\text{TD}} = \big(Q_\theta(s_t, a_t) - y_t\big)^2\]</span> typically using a variant of stochastic gradient descent, and over a batch of transitions sampled from a replay buffer to improve stability and sample efficiency.</p>
-<div id="d306ab2f" class="cell" data-execution_count="4">
+<div id="d306ab2f" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Simple Discrete Deep Q-Network (DQN) Agent</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> DQNAgent:</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, state_dim: <span class="bu">int</span>, action_dim: <span class="bu">int</span>, hidden_dim: <span class="bu">int</span> <span class="op">=</span> <span class="dv">128</span>, lr: <span class="bu">float</span> <span class="op">=</span> <span class="fl">1e-3</span>):</span>
@@ -649,13 +650,13 @@ Episode 4: total reward -500.0</code></pre>
 <span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>        loss.backward()</span>
 <span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.optimizer.step()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="fa08a205" class="cell" data-execution_count="5">
+<div id="fa08a205" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Now we can instantiate the DQNAgent and use it to interact with Acrobot-v1 environment.</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>state_dim <span class="op">=</span> env.observation_space.shape[<span class="dv">0</span>]</span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>action_dim <span class="op">=</span> env.action_space.n  <span class="co"># Ensure the action space is discrete for DQN</span></span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>dqn_agent <span class="op">=</span> DQNAgent(state_dim, action_dim)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="6aa2a36d" class="cell" data-execution_count="6">
+<div id="6aa2a36d" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># The main training loop for the DQN agent</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> train_dqn_agent(env: gym.Env, agent: DQNAgent, num_episodes: <span class="bu">int</span> <span class="op">=</span> <span class="dv">700</span>, batch_size: <span class="bu">int</span> <span class="op">=</span> <span class="dv">64</span>,</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>                    gamma: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.99</span>, epsilon_start: <span class="bu">float</span> <span class="op">=</span> <span class="fl">1.0</span>, epsilon_end: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.1</span>,</span>
@@ -692,7 +693,7 @@ Episode 4: total reward -500.0</code></pre>
 <span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> all_rewards, visited_states</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="daf6c1e7" class="cell" data-execution_count="7">
+<div id="daf6c1e7" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>env <span class="op">=</span> gym.make(<span class="st">'Acrobot-v1'</span>)</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>env.reset(seed<span class="op">=</span>SEED)</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>env.action_space.seed(SEED)</span>
@@ -703,7 +704,7 @@ Episode 4: total reward -500.0</code></pre>
 </script>
 </div>
 </div>
-<div id="0d1517f2" class="cell" data-execution_count="37">
+<div id="0d1517f2" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> visualize_agent(agent, env):</span>
@@ -740,7 +741,7 @@ Episode 4: total reward -500.0</code></pre>
 <li><strong>Q-Value Estimates</strong>: Visualizing the predicted Q-values for different states and actions to assess how well the model is learning the value function.</li>
 <li><strong>Policy Visualization</strong>: Showing the action with the highest Q-value as a function of the two joint angles to understand the agent’s learned behavior.</li>
 </ol>
-<div id="5564b9c2" class="cell" data-execution_count="10">
+<div id="5564b9c2" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plotting the Learning Curve</span></span>
@@ -852,7 +853,7 @@ Episode 4: total reward -500.0</code></pre>
 <span id="cb15-107"><a href="#cb15-107" aria-hidden="true" tabindex="-1"></a>        plot_dqn_policy(agent, state_dim, v1<span class="op">=</span>v1, v2<span class="op">=</span>v2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<div id="23dbc2b2" class="cell" data-execution_count="11">
+<div id="23dbc2b2" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>plot_learning_curve(dqn_rewards)</span>
@@ -890,7 +891,7 @@ Episode 4: total reward -500.0</code></pre>
 </div>
 </div>
 <p>We can also interactively change the angular velocities to see how this updates the agent’s q-value estimates and policy:</p>
-<div id="8d95a43e" class="cell" data-execution_count="12">
+<div id="8d95a43e" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>interactive_q_policy_plots(dqn_agent, state_dim)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -924,7 +925,7 @@ Episode 4: total reward -500.0</code></pre>
 <section id="policy-gradients-reinforce" class="level2" data-number="21.4">
 <h2 data-number="21.4" class="anchored" data-anchor-id="policy-gradients-reinforce"><span class="header-section-number">21.4</span> Policy Gradients (REINFORCE)</h2>
 <p>In contrast to value-based methods like DQN, policy gradient methods directly optimize the policy <span class="math inline">\(\pi_\theta(a|s)\)</span> without relying on a value function. This has several advantages, including the ability to naturally handle continuous action spaces and stochastic policies. To do this, Policy Gradient methods optimize the expected return by adjusting the policy parameters <span class="math inline">\(\theta\)</span> in the direction that increases the likelihood of actions that lead to higher returns. It does this with the log-derivative trick from the Variational Inference section of the chapter on probabilistic inference, <span class="math inline">\(\nabla_\theta \pi_\theta = \pi_\theta \nabla_\theta \log \pi_\theta\)</span>. This identity lets us write the gradient of the expected return with respect to the policy parameters as an expectation over trajectories sampled from the policy itself: <span class="math display">\[ \nabla_\theta J(\theta) = \mathbb{E}_{\pi_\theta} \left[ \nabla_\theta \log \pi_\theta(a|s) R(\tau) \right], \]</span> where <span class="math inline">\(R(\tau)\)</span> is the total return from trajectory <span class="math inline">\(\tau\)</span>. We estimate this expectation from the episodes the agent plays. The code below makes two common changes. It weights each action by the discounted return from that time step onward, <span class="math inline">\(G_t = \sum_{k \ge t} \gamma^{k-t} r_k\)</span>, instead of the whole-episode return, because an action cannot affect rewards that came before it. It also normalizes the <span class="math inline">\(G_t\)</span> of each episode to zero mean and unit standard deviation, which keeps the size of the update similar from episode to episode.</p>
-<div id="962f004f" class="cell" data-execution_count="13">
+<div id="962f004f" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Basic Policy Gradient (REINFORCE) Agent</span></span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PolicyGradientAgent:</span>
 <span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""</span></span>
@@ -987,13 +988,13 @@ Episode 4: total reward -500.0</code></pre>
 <span id="cb18-60"><a href="#cb18-60" aria-hidden="true" tabindex="-1"></a>        policy_loss.backward()</span>
 <span id="cb18-61"><a href="#cb18-61" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.optimizer.step()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="53f12102" class="cell" data-execution_count="14">
+<div id="53f12102" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Instantiate and train the Policy Gradient agent similarly to the DQN agent above.</span></span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>state_dim <span class="op">=</span> env.observation_space.shape[<span class="dv">0</span>]</span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>action_dim <span class="op">=</span> env.action_space.n</span>
 <span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>pg_agent <span class="op">=</span> PolicyGradientAgent(state_dim, action_dim, entropy_coef<span class="op">=</span><span class="fl">1e-3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="3f507f95" class="cell" data-execution_count="15">
+<div id="3f507f95" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Training loop for Policy Gradient Agent</span></span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> train_pg_agent(env: gym.Env, agent: PolicyGradientAgent, num_episodes: <span class="bu">int</span> <span class="op">=</span> <span class="dv">700</span>, gamma: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.99</span>,</span>
 <span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>                   max_steps_per_episode: <span class="bu">int</span> <span class="op">=</span> <span class="dv">500</span>) <span class="op">-&gt;</span> List[<span class="bu">float</span>]:</span>
@@ -1024,7 +1025,7 @@ Episode 4: total reward -500.0</code></pre>
 <span id="cb20-28"><a href="#cb20-28" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb20-29"><a href="#cb20-29" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> all_rewards, visited_states</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="816158d0" class="cell" data-execution_count="16">
+<div id="816158d0" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>env <span class="op">=</span> gym.make(<span class="st">'Acrobot-v1'</span>)</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>env.reset(seed<span class="op">=</span>SEED)</span>
 <span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>env.action_space.seed(SEED)</span>
@@ -1037,7 +1038,7 @@ Episode 4: total reward -500.0</code></pre>
 </div>
 <p>Like with DQN, we can visualize: 1. <strong>Learning Curves</strong>: Tracking the average return to evaluate learning progress. 2. <strong>Policy</strong>: The most likely action under the learned policy as a function of the two joint angles.</p>
 <p>However, note that unlike DQN, REINFORCE does not learn a value function, so we won’t have Q-value estimates to visualize, just the learned policy.</p>
-<div id="e4cd4a7c" class="cell" data-execution_count="17">
+<div id="e4cd4a7c" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot the policy as a function of the two main angles theta1 and theta2</span></span>
@@ -1065,7 +1066,7 @@ Episode 4: total reward -500.0</code></pre>
 <span id="cb22-23"><a href="#cb22-23" aria-hidden="true" tabindex="-1"></a>        plot_pg_policy(agent, state_dim, v1<span class="op">=</span>v1, v2<span class="op">=</span>v2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<div id="95969875" class="cell" data-execution_count="18">
+<div id="95969875" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>plot_learning_curve(pg_rewards)</span>
@@ -1095,7 +1096,7 @@ Episode 4: total reward -500.0</code></pre>
 </div>
 </div>
 <p>We can also interactively change the angular velocities like before to see how this updates the agent’s policy:</p>
-<div id="1444ef87" class="cell" data-execution_count="19">
+<div id="1444ef87" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>interactive_pg_policy_plots(pg_agent, state_dim)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1130,7 +1131,7 @@ Episode 4: total reward -500.0</code></pre>
 <div class="callout-body-container callout-body">
 <p>While Policy Gradient methods do not rely on a value function, the architecture of the policy network and training parameters still play a crucial role in learning. Here are some aspects you can experiment with to gain some intuition:</p>
 <ul>
-<li><strong>Network Architecture</strong>: As with before, you can try modifying the MLP. As you do this, what do you observe? Pay particular attention to the variability in the learning curve and also how it affects the overall policy visualization.</li>
+<li><strong>Network Architecture</strong>: As before, you can try modifying the MLP. As you do this, what do you observe? Pay particular attention to the variability in the learning curve and also how it affects the overall policy visualization.</li>
 <li><strong>Entropy Regularization</strong>: We added an entropy bonus to the policy loss to encourage exploration and hopefully prevent the policy from collapsing into a suboptimal mode. Experiment with different weights for this bonus. A higher weight encourages more exploration, while a lower weight focuses more on exploitation of the current policy. How does this affect learning and the learned policy? What happens if you set it to zero? What about a very high value? How does this compare to your experiments above with the DQN parameter that controlled exploration in its case (e.g., <span class="math inline">\(\epsilon\)</span> in the <span class="math inline">\(\epsilon\)</span>-greedy policy)? How does this affect the pairplot of the visited states during training?</li>
 <li><strong>Visited States versus Learned Policy</strong>: As we did with the DQN, compare the learned policy using the interactive visualization with the states visited by the PG Agent. What do you see, especially in comparison to the DQN agent and as you move outside of the visited states?</li>
 </ul>
@@ -1142,7 +1143,34 @@ Episode 4: total reward -500.0</code></pre>
 <p>While Policy Gradient methods like REINFORCE are powerful, they can suffer from high variance in their gradient estimates, which can slow down learning. This is because they rely solely on sampled returns to estimate the expected return, which can be noisy, especially in environments with high variability, long horizons, or sparse rewards. Moreover, in environments where rewards differ significantly across states and actions, the variance can be exacerbated, making it difficult for the policy to converge to an optimal solution.</p>
 <p>To address these issues, researchers developed Actor-Critic methods, which combine the strengths of both value-based and policy-based approaches. The main idea behind Actor-Critic methods is to use a value function (the critic) to provide a more stable estimate of the expected return, which can then be used to guide the policy updates (the actor). This helps reduce the variance of the policy gradient estimates while still allowing for direct optimization of the policy. In this way, the actor policy only needs to learn the relative advantages of actions, rather than their absolute returns, which can be easier and more stable. This is referred to as learning the “advantage function,” which measures how much better an action is compared to the average action in a given state. By normalizing the returns in this way, Actor-Critic methods can in principle achieve lower variance in their gradient estimates, leading to more stable and efficient learning.</p>
 <p>Specifically, Actor-Critic methods use two function approximators: one for the policy <span class="math inline">\(\pi_\theta(a|s)\)</span> (the actor) and another for the value function <span class="math inline">\(V_\phi(s)\)</span> (the critic). The Actor-Critic combines value-based bootstrapping (like in Value Iteration) with policy gradients. With TD(0), the critic target is <span class="math display">\[y_t = r_t + \gamma V_{\phi}(s_{t+1}).\]</span> The advantage estimate is <span class="math inline">\(A_t = y_t - V_{\phi}(s_t)\)</span> and the critic minimizes <span class="math display">\[\mathcal{L}_{\text{critic}} = (V_{\phi}(s_t) - y_t)^2.\]</span> The actor update uses <span class="math inline">\(\nabla\log \pi_\theta(a_t|s_t) A_t\)</span>, which we can understand intuitively as increasing the log-probability of actions that lead to higher-than-expected returns (positive advantage) and decreasing it for actions that lead to lower-than-expected returns (negative advantage).</p>
-<div id="4cc536e1" class="cell" data-execution_count="45">
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Derivation: subtracting a baseline does not bias the policy gradient
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>REINFORCE weights <span class="math inline">\(\nabla_\theta \log \pi_\theta(a_t|s_t)\)</span> by the return <span class="math inline">\(G_t\)</span>. Actor-Critic weights it by <span class="math inline">\(G_t - b(s_t)\)</span> instead, where the baseline <span class="math inline">\(b(s_t)\)</span> can be any function of the state, as long as it does not depend on the action. Our critic is such a baseline, <span class="math inline">\(b(s_t) = V_\phi(s_t)\)</span>. Subtracting it leaves the expected gradient unchanged if the extra term has an expected value of zero: <span class="math display">\[\mathbb{E}_{a_t \sim \pi_\theta(\cdot|s_t)}\left[\nabla_\theta \log \pi_\theta(a_t|s_t)\, b(s_t)\right] = 0.\]</span></p>
+<p>For a fixed state <span class="math inline">\(s_t\)</span>, we write out the expectation as a sum over the three actions. Since <span class="math inline">\(b(s_t)\)</span> does not depend on <span class="math inline">\(a\)</span>, it moves out of the sum: <span class="math display">\[
+\begin{aligned}
+\mathbb{E}_{a \sim \pi_\theta(\cdot|s_t)}\left[\nabla_\theta \log \pi_\theta(a|s_t)\, b(s_t)\right]
+&amp;= b(s_t) \sum_a \pi_\theta(a|s_t)\, \nabla_\theta \log \pi_\theta(a|s_t) \\
+&amp;= b(s_t) \sum_a \nabla_\theta \pi_\theta(a|s_t) \\
+&amp;= b(s_t)\, \nabla_\theta \sum_a \pi_\theta(a|s_t) \\
+&amp;= b(s_t)\, \nabla_\theta 1 = 0.
+\end{aligned}
+\]</span> The second line is the log-derivative trick from the REINFORCE section, read backwards: <span class="math inline">\(\pi_\theta \nabla_\theta \log \pi_\theta = \nabla_\theta \pi_\theta\)</span>. The third line swaps the gradient and the sum. The last line uses that the probabilities of all actions add up to one for every value of <span class="math inline">\(\theta\)</span>, so their sum does not change when <span class="math inline">\(\theta\)</span> changes. For continuous actions the sum becomes an integral and the same steps hold.</p>
+<p>The result is zero for every state, so it is also zero after averaging over the states the agent visits: <span class="math display">\[\mathbb{E}_{\pi_\theta}\left[\nabla_\theta \log \pi_\theta(a_t|s_t)\,\big(G_t - b(s_t)\big)\right] = \mathbb{E}_{\pi_\theta}\left[\nabla_\theta \log \pi_\theta(a_t|s_t)\, G_t\right] = \nabla_\theta J(\theta).\]</span> The baseline does not change the expected update, but it does change its variance. For the Acrobot, every reward is -1, so <span class="math inline">\(G_t\)</span> is always negative: about -99 at the start of an episode that runs into the 500-step limit, and close to 0 just before the goal. Weighting by <span class="math inline">\(G_t\)</span> therefore lowers the probability of almost every action taken, and only the size of the push differs between good and bad actions. If <span class="math inline">\(b(s_t)\)</span> is close to <span class="math inline">\(G_t\)</span>, the weights <span class="math inline">\(G_t - b(s_t)\)</span> are small numbers around zero instead, positive for actions that did better than expected, and the gradient we estimate from one episode scatters much less around its mean. The normalization of <span class="math inline">\(G_t\)</span> in the REINFORCE code above is a cruder version of the same idea, with the episode’s mean return as the baseline.</p>
+<p>There are two limits to this result. First, it is a statement about the expectation. The update from a single episode still contains the term <span class="math inline">\(b(s_t)\nabla_\theta \log \pi_\theta(a_t|s_t)\)</span>, which only averages out over many episodes. Second, our Actor-Critic also replaces <span class="math inline">\(G_t\)</span> by the bootstrapped target <span class="math inline">\(y_t = r_t + \gamma V_\phi(s_{t+1})\)</span>. That replacement is not free: <span class="math inline">\(y_t\)</span> is a biased estimate of the return whenever <span class="math inline">\(V_\phi\)</span> is wrong. So subtracting <span class="math inline">\(V_\phi(s_t)\)</span> adds no bias, while bootstrapping from <span class="math inline">\(V_\phi(s_{t+1})\)</span> does, in exchange for a lower variance.</p>
+</div>
+</div>
+</div>
+<div id="4cc536e1" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vanilla Actor-Critic Agent with Entropy Regularization</span></span>
 <span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ActorCriticAgent:</span>
 <span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""</span></span>
@@ -1229,7 +1257,7 @@ Episode 4: total reward -500.0</code></pre>
 <span id="cb27-84"><a href="#cb27-84" aria-hidden="true" tabindex="-1"></a>        policy_loss.backward()</span>
 <span id="cb27-85"><a href="#cb27-85" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.policy_optimizer.step()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="f3f1f963" class="cell" data-execution_count="46">
+<div id="f3f1f963" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Training loop for Actor-Critic Agent</span></span>
 <span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> train_ac_agent(env: gym.Env, agent: ActorCriticAgent, num_episodes: <span class="bu">int</span> <span class="op">=</span> <span class="dv">700</span>, gamma: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.99</span>,</span>
 <span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>                   max_steps_per_episode: <span class="bu">int</span> <span class="op">=</span> <span class="dv">500</span>) <span class="op">-&gt;</span> List[<span class="bu">float</span>]:</span>
@@ -1260,7 +1288,7 @@ Episode 4: total reward -500.0</code></pre>
 <span id="cb28-28"><a href="#cb28-28" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb28-29"><a href="#cb28-29" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> all_rewards, visited_states</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="5d002e29" class="cell" data-execution_count="47">
+<div id="5d002e29" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>env <span class="op">=</span> gym.make(<span class="st">'Acrobot-v1'</span>)</span>
 <span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>env.reset(seed<span class="op">=</span>SEED)</span>
 <span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>env.action_space.seed(SEED)</span>
@@ -1272,7 +1300,7 @@ Episode 4: total reward -500.0</code></pre>
 </script>
 </div>
 </div>
-<div id="aa6c753a" class="cell" data-execution_count="48">
+<div id="aa6c753a" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot the value network as a function of the two main angles theta1 and theta2 similar to the q_value plot above</span></span>
@@ -1299,7 +1327,7 @@ Episode 4: total reward -500.0</code></pre>
 <span id="cb30-22"><a href="#cb30-22" aria-hidden="true" tabindex="-1"></a>    plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<div id="b8c9bbd1" class="cell" data-execution_count="49">
+<div id="b8c9bbd1" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>plot_learning_curve(ac_rewards)</span>
@@ -1336,7 +1364,7 @@ Episode 4: total reward -500.0</code></pre>
 </div>
 </div>
 </div>
-<div id="0ad60103" class="cell" data-execution_count="50">
+<div id="0ad60103" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Interactive plots of the value function and policy with sliders for angular velocities:</span></span>
@@ -1367,7 +1395,7 @@ Episode 4: total reward -500.0</code></pre>
 <pre><code>Total reward during evaluation: -500.0</code></pre>
 </div>
 </div>
-<p>As we see above, the Vanilla Actor-Critic agent never reaches the goal in this run, even though in principle Actor-Critic methods should have lower variance than pure policy gradient methods. The value plot shows one reason. The critic’s values lie between about -1.5 and -0.5, while an episode that runs to the 500-step limit has a discounted return of about -99. The PPO value plot below, trained on the same rewards, has values between about -42 and -10. The critic here takes only one gradient step per episode, so after 300 episodes it has barely moved from where it started. With <span class="math inline">\(V_\phi \approx 0\)</span>, the advantage <span class="math inline">\(A_t = r_t + \gamma V_\phi(s_{t+1}) - V_\phi(s_t)\)</span> is close to <span class="math inline">\(-1\)</span> for every step, so the update lowers the probability of every action the agent took, whether that action helped or not.</p>
+<p>As we see above, the Vanilla Actor-Critic agent reaches the goal a few times in its first episodes and then never again: after about 20 episodes, every episode runs into the 500-step limit. The policy plot shows that the agent ends up applying a torque of -1 in every state, and a constant torque cannot pump energy into the swing. This happens even though, unlike REINFORCE, the agent has a critic, and the value plot shows that the critic did learn something: its values range from about -48 near the hanging position to about 0 with the arm upright. In principle the critic should lower the variance of the policy update compared with pure policy gradient methods. Instead the policy collapsed onto a single action. The PPO agent below uses the same learning rate and the same kind of critic, and it does not collapse. Finding out what goes wrong in the vanilla agent is one of the exercises at the end of this chapter.</p>
 <p>More generally, Actor-Critic methods can suffer from instability due to the interaction between the actor and critic updates, much in the same way as we saw GANs struggle in an earlier chapter. For example, if the critic provides poor value estimates, it can lead to suboptimal policy updates, which in turn can degrade the quality of the value estimates (since the critic thinks a state is bad when it is really just following a bad policy). To mitigate these issues, various techniques such as target networks, experience replay, and entropy regularization are often employed, but in their basic form, Actor-Critic methods can still be sensitive to hyperparameters and require careful tuning.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -1396,10 +1424,10 @@ r_t(\theta) = \frac{\pi_\theta(a_t|s_t)}{\pi_{\theta_{\text{old}}}(a_t|s_t)}
 <p>and then clipping this ratio to be within a specified range (typically <span class="math inline">\([1 - \epsilon, 1 + \epsilon]\)</span>) when computing the policy loss. This prevents the policy from changing too much in a single update, which could lead to instability in the Vanilla AC case above. The PPO objective can be expressed as: <span class="math display">\[
 \mathcal{L}_{\text{PPO}}(\theta) = \mathbb{E}_t \left[ \min \left( r_t(\theta) A_t, \text{clip}(r_t(\theta), 1 - \epsilon, 1 + \epsilon) A_t \right) \right]
 \]</span></p>
-<p>where <span class="math inline">\(A_t\)</span> is the advantage estimate, similar to that used in Vanilla Actor–Critic methods. Breaking the above formula down, there are two cases. If the advantage is positive (<span class="math inline">\(A_t &gt; 0\)</span>), the update raises the probability of <span class="math inline">\(a_t\)</span>. Once <span class="math inline">\(r_t(\theta) &gt; 1 + \epsilon\)</span>, the clipped term is the smaller one, so its gradient is zero and there is no reason to raise the probability further. If the advantage is negative (<span class="math inline">\(A_t &lt; 0\)</span>), the update lowers the probability of <span class="math inline">\(a_t\)</span>, and the same thing happens once <span class="math inline">\(r_t(\theta) &lt; 1 - \epsilon\)</span>. By taking the minimum of the unclipped and clipped objectives, PPO keeps each update conservative, leading to more stable learning.</p>
+<p>where <span class="math inline">\(A_t\)</span> is the advantage estimate, similar to that used in Vanilla Actor-Critic methods. Breaking the above formula down, there are two cases. If the advantage is positive (<span class="math inline">\(A_t &gt; 0\)</span>), the update raises the probability of <span class="math inline">\(a_t\)</span>. Once <span class="math inline">\(r_t(\theta) &gt; 1 + \epsilon\)</span>, the clipped term is the smaller one, so its gradient is zero and there is no reason to raise the probability further. If the advantage is negative (<span class="math inline">\(A_t &lt; 0\)</span>), the update lowers the probability of <span class="math inline">\(a_t\)</span>, and the same thing happens once <span class="math inline">\(r_t(\theta) &lt; 1 - \epsilon\)</span>. By taking the minimum of the unclipped and clipped objectives, PPO keeps each update conservative, leading to more stable learning.</p>
 <p>Clipping only matters because PPO reuses data. Vanilla Actor-Critic takes one gradient step per episode, so the new and old policies are the same when the loss is computed and <span class="math inline">\(r_t(\theta) = 1\)</span>. The PPO agent below instead makes several passes (<code>ppo_epochs = 4</code>) over each episode in minibatches of 64 steps. After the first few updates the policy has moved, <span class="math inline">\(r_t(\theta)\)</span> drifts away from 1, and clipping stops it from moving too far on data collected by the old policy.</p>
 <p>The <span class="math inline">\(r_t(\theta) A_t\)</span> term encourages the policy to increase the probability of actions with positive advantage and decrease the probability of actions with negative advantage, similar to the Vanilla AC update, and the <span class="math inline">\(\pi_{\theta_{\text{old}}}(a_t|s_t)\)</span> term in <span class="math inline">\(r_t(\theta)\)</span> ensures that the updates are made relative to the previous policy, maintaining a connection to the past behavior of the agent.</p>
-<div id="216829ef" class="cell" data-execution_count="28">
+<div id="216829ef" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Proximal Policy Optimization (PPO) Agent</span></span>
 <span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PPOAgent:</span>
 <span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""</span></span>
@@ -1527,7 +1555,7 @@ r_t(\theta) = \frac{\pi_\theta(a_t|s_t)}{\pi_{\theta_{\text{old}}}(a_t|s_t)}
 <span id="cb35-125"><a href="#cb35-125" aria-hidden="true" tabindex="-1"></a>        all_rewards.append(episode_reward)</span>
 <span id="cb35-126"><a href="#cb35-126" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> all_rewards, visited_states</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="8efa6dd8" class="cell" data-execution_count="29">
+<div id="8efa6dd8" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>env <span class="op">=</span> gym.make(<span class="st">'Acrobot-v1'</span>)</span>
 <span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>env.reset(seed<span class="op">=</span>SEED)</span>
 <span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>env.action_space.seed(SEED)</span>
@@ -1539,7 +1567,7 @@ r_t(\theta) = \frac{\pi_\theta(a_t|s_t)}{\pi_{\theta_{\text{old}}}(a_t|s_t)}
 </script>
 </div>
 </div>
-<div id="fbf9a19e" class="cell" data-execution_count="30">
+<div id="fbf9a19e" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>plot_learning_curve(ppo_rewards)</span>
@@ -1576,7 +1604,7 @@ r_t(\theta) = \frac{\pi_\theta(a_t|s_t)}{\pi_{\theta_{\text{old}}}(a_t|s_t)}
 </div>
 </div>
 </div>
-<div id="22724df8" class="cell" data-execution_count="31">
+<div id="22724df8" class="cell">
 <details class="code-fold">
 <summary>Show Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>interactive_ac_plots(ppo_agent, state_dim)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1633,6 +1661,209 @@ r_t(\theta) = \frac{\pi_\theta(a_t|s_t)}{\pi_{\theta_{\text{old}}}(a_t|s_t)}
 <li><strong>Model-Based Reinforcement Learning</strong>: Investigate approaches that learn a model of the environment to improve sample efficiency and planning capabilities.</li>
 </ul>
 <p>All of these are active areas of research and have significant implications for real-world applications of reinforcement learning within Engineering and beyond.</p>
+</section>
+<section id="exercises" class="level2" data-number="21.8">
+<h2 data-number="21.8" class="anchored" data-anchor-id="exercises"><span class="header-section-number">21.8</span> Exercises</h2>
+<p>These exercises use the chapter’s Acrobot setup and DQN agent, so run the chapter’s cells first. Each title gives a rough time estimate.</p>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Exercise 1 (~12 min): Write five engineering problems as reinforcement learning problems
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>At the start of the chapter we wrote the Acrobot as a reinforcement learning problem by choosing its observation, actions, reward and episode end. Let’s do the same for five engineering problems.</p>
+<ol type="1">
+<li><strong>Heating and cooling a 10-zone office building.</strong> Every 15 minutes a controller sets the supply-air temperature for each zone. We have a calibrated simulation of the building. The goal is to keep every occupied zone between 21 and 24 °C while using as little energy as possible.</li>
+<li><strong>Laser powder-bed fusion.</strong> Once per layer, a controller adjusts the laser power to keep the melt pool the same size. A camera measures the width of the melt pool on the top surface after each layer. A part has 2000 layers, each test print costs about CHF 3000, and there is no accurate simulator of the melt pool.</li>
+<li><strong>Wall thickness of a pressure vessel.</strong> We choose one wall thickness that minimizes the mass while keeping the peak stress below half the yield stress. A finite element model gives the peak stress for any thickness in 30 seconds.</li>
+<li><strong>Bearing failure.</strong> A wind farm has five years of vibration records from 200 bearings, and 14 of them failed. From the last month of vibration data of a bearing, we want to predict whether it will fail within the next 30 days.</li>
+<li><strong>Landing a quadcopter on a moving ship deck.</strong> A controller sets the four rotor thrusts 100 times per second. The drone measures its own position, velocity and orientation, and the position of the deck relative to itself. We have a simulator of the drone and of the deck motion.</li>
+</ol>
+<ul>
+<li><ol type="a">
+<li>Replace each <code>?</code> in the table below with your choice for each problem. Why did you choose that reward?</li>
+</ol></li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Problem</th>
+<th>Observation</th>
+<th>Actions</th>
+<th>Reward per step</th>
+<th>Episode ends when</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Acrobot (chapter)</td>
+<td>cosine and sine of both angles, both angular velocities</td>
+<td>torque -1, 0 or +1</td>
+<td>-1</td>
+<td>tip above the goal height, or 500 steps</td>
+</tr>
+<tr class="even">
+<td>1 Building</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+</tr>
+<tr class="odd">
+<td>2 Melt pool</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+</tr>
+<tr class="even">
+<td>3 Pressure vessel</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+</tr>
+<tr class="odd">
+<td>4 Bearings</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+</tr>
+<tr class="even">
+<td>5 Quadcopter</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><ol start="2" type="a">
+<li>For which of these problems would you not use reinforcement learning? Why not, and what would you use instead?</li>
+</ol></li>
+<li><ol start="3" type="a">
+<li>In problem 2 the camera sees only the top surface of the part. Why might the same measured melt-pool width require different laser powers on different layers? What does this have in common with the Acrobot’s observation including the angular velocities, and not only the angles?</li>
+</ol></li>
+</ul>
+</div>
+</div>
+<hr>
+<p>For Exercise 2 we trained the chapter’s DQN agent four times with the same settings and the same seed, and only changed the reward per step. We write <span class="math inline">\(h\)</span> for the height of the tip above the fixed joint, measured in link lengths. It is <span class="math inline">\(-2\)</span> when the arm hangs straight down and <span class="math inline">\(+2\)</span> when it points straight up. The episode still ends when <span class="math inline">\(h &gt; 1\)</span> or after 500 steps.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Run</th>
+<th>Reward per step</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>chapter</td>
+<td><span class="math inline">\(-1\)</span></td>
+</tr>
+<tr class="even">
+<td>A</td>
+<td><span class="math inline">\(h\)</span></td>
+</tr>
+<tr class="odd">
+<td>B</td>
+<td><span class="math inline">\(h + 2\)</span></td>
+</tr>
+<tr class="even">
+<td>C</td>
+<td><span class="math inline">\(-1 + 0.25\,h\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>Each run takes a few minutes, so the figure cell below loads our results from <code>data/introduction_to_reinforcement_learning_runs.npz</code>. Panel A shows how long each training episode lasted, because the total rewards of the four runs are on different scales. An episode that lasts 500 steps did not reach the goal. Panel B shows the tip height when we run each trained agent from a new starting position without any random actions. The legend gives how many of 10 such test runs reached the goal.</p>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Exercise 2 (~10 min): Three rewards for the same swing-up
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Let’s assume that our company wants to get the tip of the Acrobot above the goal line, and three of us each proposed a different reward for it.</p>
+<ul>
+<li><ol type="a">
+<li>Before you look at the figure below, predict for each of the rewards A, B and C whether the trained agent will get the tip above the goal line. Why?</li>
+</ol></li>
+<li><ol start="2" type="a">
+<li>Rewards A and B differ only by the constant 2 at every step, and both say that a higher tip is better. Yet one agent reaches the goal in 9 of its 10 test runs, and the other hangs still in all of them. Which is which? Why does adding a constant change what the agent learns here?</li>
+</ol></li>
+<li><ol start="3" type="a">
+<li>In their test runs, agents A and C both reach the goal in about 90 steps, while the chapter’s agent needs about 140. Why could a reward that includes the tip height help the agent learn a faster swing-up than the reward of <span class="math inline">\(-1\)</span> alone?</li>
+</ol></li>
+</ul>
+</div>
+</div>
+<div id="5e20dcc6" class="cell">
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="introduction_to_reinforcement_learning_files/figure-html/cell-34-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<hr>
+<p>For Exercise 3 we went back to the chapter’s reward of <span class="math inline">\(-1\)</span> per step and changed the discount factor <span class="math inline">\(\gamma\)</span> instead. We trained the chapter’s DQN agent with <span class="math inline">\(\gamma\)</span> = 0.9, 0.97 and the chapter’s 0.99, again with the same seed. Panel A shows the length of the training episodes and the test results, as in Exercise 2. Panel B shows the largest of the three Q-values at each pair of angles, with both angular velocities set to zero, like the chapter’s Q-value plots. Each map has its own color scale.</p>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Exercise 3 (~8 min): How far ahead does the agent look?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In its test runs, the chapter’s agent needs between about 110 and 210 steps to get the tip from the hanging position above the goal line.</p>
+<ul>
+<li><ol type="a">
+<li>Before you look at the figure below, suppose that the agent never reaches the goal and gets <span class="math inline">\(r = -1\)</span> at every step forever. What is its return <span class="math inline">\(G_t = \sum_{k=0}^{\infty} \gamma^k r_{t+k}\)</span> for each of the three values of <span class="math inline">\(\gamma\)</span>? Roughly how many steps ahead does each value of <span class="math inline">\(\gamma\)</span> look? Which <span class="math inline">\(\gamma\)</span> do you expect to fail, and why?</li>
+</ol></li>
+<li><ol start="2" type="a">
+<li>For <span class="math inline">\(\gamma = 0.9\)</span>, the largest Q-value is close to <span class="math inline">\(-10\)</span> over much of panel B, and it only rises near the angles where the tip is close to the goal. Why is it close to <span class="math inline">\(-10\)</span>? Why does this make it hard for the agent to learn the swing-up from the hanging position?</li>
+</ol></li>
+<li><ol start="3" type="a">
+<li>If a larger <span class="math inline">\(\gamma\)</span> lets the agent look further ahead, why don’t we always choose <span class="math inline">\(\gamma = 0.999\)</span>, or even <span class="math inline">\(\gamma = 1\)</span>?</li>
+</ol></li>
+</ul>
+</div>
+</div>
+<div id="8e55eb62" class="cell">
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="introduction_to_reinforcement_learning_files/figure-html/cell-35-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="introduction_to_reinforcement_learning_files/figure-html/cell-35-output-2.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
 
 
 </section>
